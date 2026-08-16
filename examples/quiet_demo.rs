@@ -11,7 +11,8 @@ winapi_type!(GetCurrentProcessId_t = fn() -> u32);
 fn main() {
     unsafe {
         let mut api = DynApi::new();
-        let _ = api.load(b"kernel32.dll");
+        let name = rs_ldr::obf!("kernel32.dll").decoded();
+        let _ = api.load(&name);
 
         let get_tick: GetTickCount_t =
             match resolve_api!(api, "kernel32.dll" :: "GetTickCount" as GetTickCount_t) {

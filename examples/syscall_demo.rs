@@ -3,7 +3,7 @@
 //!
 //! Build: cargo build --release --example syscall_demo --features syscalls
 
-use rs_ldr::syscalls::{DirectResolver, SyscallResolver};
+use rs_ldr::syscalls::{DirectResolver, HalosGateResolver, SyscallResolver};
 use rs_ldr::{hash_ci, ssn, DynApi};
 
 fn main() {
@@ -48,5 +48,16 @@ fn main() {
                      stub as usize,
                      *stub, *stub.add(1), *stub.add(2), *stub.add(3), *stub.add(4));
         }
+        if let Some(site) = rs_ldr::syscall_site!(resolver, "NtOpenProcess") {
+            println!("NtOpenProcess syscall @ 0x{:016X}  ({:02X} {:02X})",
+                     site as usize, *site, *site.add(1));
+        }
+        if let Some(g) = resolver.gadget() {
+            println!("ntdll syscall;ret gadget @ 0x{:016X}", g as usize);
+        }
+
+        let mut halo = HalosGateResolver::new();
+        halo.extract(ntdll);
+        println!("HalosGateResolver NtOpenProcess SSN={:?}", ssn!(halo, "NtOpenProcess"));
     }
 }

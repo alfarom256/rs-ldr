@@ -11,8 +11,8 @@ winapi_type!(GetCurrentThreadId_t = fn() -> u32);
 
 fn main() {
     unsafe {
-        // Prime the global — load() is optional since the resolve_global!
-        // macro's chain would end up calling load() lazily anyway.
+        // Prime the global. resolve_global! will PEB-walk, follow API-set
+        // forwarders, then LdrLoadDll the host if it is not already mapped.
         rs_ldr::global::with(|api| {
             api.load(b"kernel32.dll").expect("k32");
         });

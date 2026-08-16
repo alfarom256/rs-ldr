@@ -10,9 +10,8 @@ strings, no kernel32 dependency for loading.
   no kernel32 needed.
 - **`obf!` / `obf_str!`** compile-time XOR-obfuscated string literals;
   decode to zero-on-drop stack buffers.
-- **Optional syscall SSN resolver** — pluggable `SyscallResolver` trait
-  with a reference `DirectResolver` impl (Hell's Gate / Halo's Gate /
-  Tartarus Gate authors slot in their own).
+- **Optional syscall SSN resolver** — `DirectResolver` (unhooked stubs),
+  `HalosGateResolver`, `TartarusGateResolver`, plus `syscall_site` / gadget.
 - **Optional process-wide `DynApi`** behind a hand-rolled spinlock.
 - **Optional `#[no_mangle]` mem intrinsics** for `/NODEFAULTLIB` builds.
 - **`no_std`**, x86_64 only (uses `gs:[0x60]` for PEB access).
@@ -22,7 +21,7 @@ strings, no kernel32 dependency for loading.
 | feature      | effect                                                     |
 |--------------|------------------------------------------------------------|
 | `salt`       | Per-build random `u32` mixed into djb2 + obf keystream.    |
-| `syscalls`   | `SyscallResolver` trait + `DirectResolver` reference impl. |
+| `syscalls`   | `DirectResolver` + Halo's Gate + Tartarus Gate SSN resolvers |
 | `global`     | Process-wide `DynApi` behind a spinlock (`resolve_global!`)|
 | `intrinsics` | Pure-Rust `memcpy`/`memmove`/`memset`/`memcmp`.            |
 
@@ -68,8 +67,8 @@ does not defend against a live debugger or memory dump.
 ### Syscalls
 
 ```rust
-use rs_ldr::{hash_ci, ssn, DynApi};
-use rs_ldr::syscalls::{DirectResolver, SyscallResolver};
+use rs_ldr::{hash_ci, ssn, syscall_site, DynApi};
+use rs_ldr::syscalls::{DirectResolver, HalosGateResolver, SyscallResolver};
 
 let mut api = DynApi::new();
 let ntdll = api.get(hash_ci!("ntdll.dll")).unwrap();
@@ -78,6 +77,10 @@ let mut r = DirectResolver::new();
 unsafe { r.extract(ntdll); }
 
 let ssn = ssn!(r, "NtOpenProcess").expect("resolve");
+let site = syscall_site!(r, "NtOpenProcess");
+
+let mut halo = HalosGateResolver::new();
+unsafe { halo.extract(ntdll); }
 ```
 
 ## Examples
